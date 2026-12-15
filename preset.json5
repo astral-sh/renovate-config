@@ -84,6 +84,31 @@
   },
 
   customManagers: [
+    // The GitHub Actions manager reads only YYYY.MM.DD from a YYYY.MM.DD.N
+    // comment, so it looks up a tag that doesn't exist. Read the full tag
+    // both when updating a SHA and when checking a newly written pin.
+    {
+      customType: 'regex',
+      managerFilePatterns: [
+        '/(^|/)(workflow-templates|\\.github/(workflows|actions))/.+\\.ya?ml$/',
+        '/(^|/)action\\.ya?ml$/',
+      ],
+      // Match the whole uses: reference first, then replace only the part
+      // starting at @ so that action and workflow paths stay intact.
+      matchStringsStrategy: 'recursive',
+      matchStrings: [
+        '(?:^|\\n)[ \\t]*(?:-[ \\t]+)?uses:[ \\t]+["\']?(?<depName>astral-sh/github-actions)(?:/[^@\\s]+)?@(?:[a-f0-9]{40}["\']?[ \\t]+#[ \\t]*)?[^@\\s]+',
+        // Match either @<SHA> # YYYY.MM.DD.N or an unpinned @YYYY.MM.DD.N.
+        '@(?:(?<currentDigest>[a-f0-9]{40})["\']?[ \\t]+#[ \\t]*)?(?<currentValue>\\d{4}\\.\\d{2}\\.\\d{2}\\.\\d+)["\']?$',
+      ],
+      datasourceTemplate: 'github-tags',
+      // Classify reusable workflows as actions too so the preset's action
+      // digest pinning rule applies to them even on Renovate 43.
+      depTypeTemplate: 'action',
+      // Preserve quotes and spacing on existing pins. For a bare tag, put
+      // the SHA in its place and move the tag to a comment.
+      autoReplaceStringTemplate: '{{#if currentDigest}}{{replace "[0-9.]+$" newValue (replace currentDigest newDigest replaceString)}}{{else}}{{replace currentValue newDigest replaceString}} # {{newValue}}{{/if}}',
+    },
     // Opt in with a workflow comment so tool versions and checksums update together.
     // See README.md for the annotation format.
     {
@@ -122,10 +147,23 @@
     // Astral's shared actions use YYYY.MM.DD.N tags.
     {
       description: 'Use calendar versioning for our shared GitHub Actions',
-      matchManagers: ['github-actions'],
+      matchManagers: ['github-actions', 'custom.regex'],
+      matchDepTypes: ['action', 'workflow'],
       matchPackageNames: ['astral-sh/github-actions'],
       extractVersion: '^(?<version>\\d+\\.\\d+\\.\\d+\\.\\d+)$',
       versioning: 'regex:^(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)\\.(?<build>\\d+)$',
+    },
+    // The built-in manager sees three parts for a pin and four for a bare tag.
+    // Skip its duplicate lookup only where the regex manager is enabled.
+    // An empty enabledManagers list allows all managers.
+    {
+      description: 'Let the regex manager handle our shared GitHub Actions tags',
+      matchManagers: ['github-actions'],
+      matchDepTypes: ['action', 'workflow'],
+      matchPackageNames: ['astral-sh/github-actions'],
+      matchCurrentValue: '/^\\d{4}\\.\\d{2}\\.\\d{2}(?:\\.\\d+)?$/',
+      matchJsonata: ['$count(enabledManagers) = 0 or "custom.regex" in enabledManagers'],
+      enabled: false,
     },
     // Disable the cooldown for packages sourced from our GitHub repositories.
     {
