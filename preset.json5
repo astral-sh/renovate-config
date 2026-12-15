@@ -121,11 +121,20 @@
     },
     // Astral's shared actions use YYYY.MM.DD.N tags.
     {
-      description: 'Use calendar versioning for our shared GitHub Actions',
+      description: 'Allow updates to our calendar-versioned GitHub Actions at any time',
       matchManagers: ['github-actions'],
+      // Renovate classifies both actions and reusable workflows as 'action'.
+      matchDepTypes: ['action'],
       matchPackageNames: ['astral-sh/github-actions'],
       extractVersion: '^(?<version>\\d+\\.\\d+\\.\\d+\\.\\d+)$',
       versioning: 'regex:^(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)\\.(?<build>\\d+)$',
+      // A fix in a shared action or workflow can unblock CI across several
+      // repos. Let Renovate propose it without waiting for a repo's next
+      // weekly update window.
+      schedule: ['at any time'],
+      // Give these updates their own group so initial SHA pins don't share
+      // a schedule with unrelated pins in Renovate's "Pin Dependencies" group.
+      groupName: 'Astral shared GitHub Actions',
     },
     // Disable the cooldown for packages sourced from our GitHub repositories.
     {
