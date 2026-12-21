@@ -2,7 +2,7 @@
   $schema: 'https://docs.renovatebot.com/renovate-schema.json',
 
   // Always enable the dependency dashboard.
-  dependencyDashboard: true,
+  dependencyDashboard: { enabled: true },
 
   extends: [
     // Recreate `config:best-practices`, except for presets that conflict with
