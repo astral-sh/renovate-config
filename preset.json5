@@ -125,10 +125,8 @@
       matchManagers: ['github-actions'],
       matchPackageNames: ['astral-sh/github-actions'],
       // Leave reusable workflows on the repo's schedule. Some require a
-      // matching SHA in a token service policy. Renovate 43 classifies them
-      // as actions too, so also check the path in the `uses` reference.
+      // matching SHA in a token service policy.
       matchDepTypes: ['action'],
-      matchJsonata: ['$not($contains(replaceString, "/.github/workflows/"))'],
       schedule: ['at any time'],
       // Renovate applies one schedule per branch. Give these actions their
       // own branch so they don't share a schedule with reusable workflows
